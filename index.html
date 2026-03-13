@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tez Kargo — Мобильное отслеживание</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f5fb;
+    margin: 0;
+    padding: 0;
+}
+.container {
+    max-width: 500px;
+    margin: auto;
+    padding: 20px;
+}
+.box {
+    background: white;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    text-align: center;
+    margin-top: 20px;
+}
+.logo {
+    max-width: 180px;
+    margin-bottom: 15px;
+}
+h2 {
+    color: #2b6cff;
+    margin-bottom: 15px;
+}
+input, textarea, button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+textarea {
+    resize: none;
+    height: 70px;
+}
+button {
+    font-weight: bold;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    margin-top: 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: 0.2s;
+}
+.button-red {
+    background-color: #d9534f;
+    color: white;
+}
+.button-red:hover {
+    background-color: #c9302c;
+}
+.card {
+    background: linear-gradient(135deg, #4a90e2, #50e3c2);
+    margin-top: 15px;
+    padding: 20px;
+    border-radius: 20px;
+    color: white;
+    text-align: left;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: 0.3s;
+}
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+.track {
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 5px;
+}
+.status {
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 5px;
+}
+.date {
+    font-size: 14px;
+}
+.message {
+    background: #dff0d8;
+    color: #3c763d;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="box">
+
+<!-- Логотип -->
+<img src="logo.jpg.jpg" alt="Tez Kargo" class="logo">
+
+<h2>📦 Tez Kargo — Отслеживание посылок</h2>
+
+<!-- Ввод клиентского кода и трек-кодов -->
+<input id="client" placeholder="Введите клиентский код">
+<textarea id="tracks" placeholder="Введите трек-коды через запятую"></textarea>
+
+<!-- Кнопки -->
+<button class="button-red" onclick="add()">➕ Добавить посылки</button>
+<button class="button-red" onclick="search()">🔍 Показать мои посылки</button>
+
+<div id="result"></div>
+</div>
+</div>
+
+<script>
+const url = "https://script.google.com/macros/s/AKfycbyShQrvNO9Gi1L6okiGYQx6HDjjTLLO6V3u5EiZonrNZ0qGG7bVpKWznSSe6IyL8T4y/exec";
+
+async function add(){
+    const client_code = document.getElementById("client").value.trim();
+    const tracks = document.getElementById("tracks").value.trim();
+    if(!client_code || !tracks){
+        alert("Введите клиентский код и трек-коды!");
+        return;
+    }
+    await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({
+            action: "add",
+            client_code: client_code,
+            tracks: tracks,
+            expected_date: ""
+        })
+    });
+    alert("✅ Посылки добавлены!");
+    document.getElementById("tracks").value = "";
+}
+
+async function search(){
+    const client_code = document.getElementById("client").value.trim();
+    if(!client_code){
+        alert("Введите клиентский код!");
+        return;
+    }
+    const res = await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({
+            action: "search",
+            client_code: client_code
+        })
+    });
+    const data = await res.json();
+
+    let html = "";
+    if(!data || data.length === 0){
+        html = "<p>❌ Посылок не найдено</p>";
+    } else {
+        html += `<div class="message">✅ Вашему запросу найдены посылки по клиентскому коду: ${client_code}</div>`;
+        data.forEach(p => {
+            let statusEmoji = "";
+            const status = p.status ? p.status.toLowerCase() : "";
+            if(status.includes("китай")) statusEmoji="📍 В пути";
+            else if(status.includes("в пути")) statusEmoji="📍 В пути";
+            else if(status.includes("выдано")) statusEmoji="✅ Выдано";
+            else statusEmoji="⚠️ Неизвестно";
+
+            html += `
+<div class="card">
+    <div class="track">🆔 Трек-код: ${p.track}</div>
+    <div class="status">Статус: ${statusEmoji}</div>
+    <div class="date">📬 Дата отправки: ${p.date ? new Date(p.date).toLocaleDateString() : "-"}</div>
+    <div class="date">📦 Ожидаемое поступление: ${p.expected ? new Date(p.expected).toLocaleDateString() : "-"}</div>
+</div>`;
+        });
+    }
+    document.getElementById("result").innerHTML = html;
+}
+</script>
+</body>
+</html>
